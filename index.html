@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="./resources/ol.css">
+        <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+        <link rel="stylesheet" type="text/css" href="resources/horsey.min.css">
+        <link rel="stylesheet" type="text/css" href="resources/ol3-search-layer.min.css">
+        <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+        <link rel="stylesheet" href="./resources/qgis2web.css">
+        <link rel="stylesheet" href="./resources/webgis.css">
+        
+
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>WebGIS</title>
+    </head>
+    <body>
+        <header id="hdr">
+            <button class="ibtn" id="btn-sb" title="Buka/tutup sidebar" aria-label="Buka atau tutup sidebar"><i class="fas fa-bars"></i></button>
+            <div class="brand">
+                <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1e5bd8"/><path d="M16 6.5c-3.9 0-7 3-7 6.9 0 4.9 7 12.1 7 12.1s7-7.2 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="#fff"/><circle cx="16" cy="13.4" r="2.6" fill="#1e5bd8"/></svg>
+                <div><b id="app-name"></b><small id="app-sub"></small></div>
+            </div>
+            <span class="chip" id="app-org" hidden></span>
+            <button class="ibtn gap" id="btn-set" title="Pengaturan" aria-label="Pengaturan"><i class="fas fa-cog"></i></button>
+            <div id="settings">
+                <h4>Pengaturan tampilan</h4>
+                <label>Peta mini (overview)<input type="checkbox" id="set-ov"></label>
+                <label>Garis skala<input type="checkbox" id="set-sl"></label>
+                <label>Format koordinat<select id="set-fmt"><option value="dd">Derajat desimal</option><option value="dms">Derajat-menit-detik</option></select></label>
+            </div>
+        </header>
+        <div id="main">
+            <aside id="sidebar"><div class="sb-in">
+                <div class="tabs" role="tablist"><button class="on" data-tab="layers" role="tab">Layer</button><button data-tab="base" role="tab">Peta dasar</button><button data-tab="search" role="tab">Cari</button><button data-tab="analysis" role="tab">Analisis</button></div>
+                <div class="pane" id="pane-layers">
+                    <input class="srch" id="lyrq" type="search" placeholder="Cari layer..." aria-label="Cari layer">
+                    <div id="lyrlist"></div>
+                </div>
+                <div class="pane" id="pane-base" hidden>
+                    <div class="bgrid" id="bmlist"></div>
+                    <p class="note">Google Maps dan Google Satelit dipertahankan dari proyek asli, tetapi memakai tile tanpa API resmi sehingga bisa dibatasi Google. Pilihan lain memakai sumber tile terbuka dengan atribusi.</p>
+                </div>
+                <div class="pane" id="pane-search" hidden>
+                    <div class="seg"><button class="on" data-m="obj">Objek</button><button data-m="coord">Koordinat</button><button data-m="loc">Lokasi</button></div>
+                    <select class="srch" id="sq-field" aria-label="Kolom pencarian"></select>
+                    <input class="srch" id="sq" type="search" autocomplete="off" aria-label="Kata kunci">
+                    <button class="btn" id="sq-go" style="width:100%">Cari</button>
+                    <div id="sq-res"></div>
+                </div>
+                <div class="pane" id="pane-analysis" hidden></div>
+            </div></aside>
+            <div id="center">
+            <div id="mapwrap">
+                <div id="map">
+                    <div id="popup" class="ol-popup">
+                        <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+                        <div id="popup-content"></div>
+                    </div>
+                </div>
+                <div id="loadbar"></div>
+                <div id="toolbar" role="toolbar" aria-label="Navigasi peta"></div>
+                <section id="rpanel" aria-label="Informasi">
+                    <div class="rp-h"><span id="rp-title">Informasi</span><button class="ibtn sm" id="rp-close" title="Tutup panel" aria-label="Tutup panel"><i class="fas fa-times"></i></button></div>
+                    <div id="rp-body"></div>
+                </section>
+            </div>
+            <section id="btable" hidden aria-label="Tabel atribut">
+                <div id="bt-grip" title="Tarik untuk mengubah tinggi" role="separator"></div>
+                <div class="bt-h">
+                    <select id="bt-layer" aria-label="Layer"></select>
+                    <input id="bt-q" type="search" placeholder="Cari di semua kolom..." aria-label="Cari data">
+                    <select id="bt-col" aria-label="Filter kolom"></select>
+                    <input id="bt-cq" type="search" placeholder="Nilai kolom..." aria-label="Nilai filter kolom">
+                    <button class="ibtn sm" id="bt-csv" title="Ekspor baris yang tampil ke CSV" aria-label="Ekspor CSV"><i class="fas fa-download"></i>&nbsp;CSV</button>
+                    <button class="ibtn sm" id="bt-geo" title="Ekspor baris yang tampil ke GeoJSON" aria-label="Ekspor GeoJSON"><i class="fas fa-download"></i>&nbsp;GeoJSON</button>
+                    <button class="ibtn sm" id="bt-close" title="Tutup tabel" aria-label="Tutup tabel"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="bt-scroll"><table id="bt-t"></table></div>
+                <div class="bt-f"><span id="bt-count"></span><span><button class="ibtn sm" id="bt-prev" title="Halaman sebelumnya" aria-label="Halaman sebelumnya"><i class="fas fa-chevron-left"></i></button> <span id="bt-page"></span> <button class="ibtn sm" id="bt-next" title="Halaman berikutnya" aria-label="Halaman berikutnya"><i class="fas fa-chevron-right"></i></button></span></div>
+            </section>
+            </div>
+        </div>
+        <footer id="statusbar">
+            <span id="st-coord">Gerakkan kursor di peta</span>
+            <span id="st-scale"></span>
+            <span class="r hide-m" id="st-crs">Proyeksi peta: EPSG:3857 | koordinat: EPSG:4326</span>
+        </footer>
+        <div id="toasts" aria-live="polite"></div>
+        <script src="resources/qgis2web_expressions.js"></script>
+        <script src="./resources/functions.js"></script>
+        <script src="./resources/ol.js"></script>
+        <script src="resources/horsey.min.js"></script>
+        <script src="resources/ol3-search-layer.js"></script>
+        <script src="./resources/ol-layerswitcher.js"></script>
+        <script src="layers/Kelurahan_2.js"></script><script src="layers/KeteranganJalan_3.js"></script>
+        <script src="styles/Kelurahan_2_style.js"></script><script src="styles/KeteranganJalan_3_style.js"></script>
+        <script src="./layers/layers.js" type="text/javascript"></script> 
+        <script src="./resources/Autolinker.min.js"></script>
+        <script src="./resources/qgis2web.js"></script>
+        <script src="./resources/webgis.js"></script>
+        <script src="./resources/webgis-tools.js"></script>
+        <script src="./resources/webgis-analysis.js"></script>
+        <script src="./resources/webgis-export.js"></script>
+    </body>
+</html>
